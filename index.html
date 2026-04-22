@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>SwapApp - Intercambio</title>
+  <style>
+    body { font-family: Arial; margin: 0; background: #eef2f7; }
+    header { background: #1e293b; color: white; padding: 15px; text-align: center; }
+    .container { padding: 20px; max-width: 900px; margin: auto; }
+    input, textarea, button { padding: 10px; margin: 5px 0; width: 100%; border-radius: 8px; border: 1px solid #ccc; }
+    button { background: #3b82f6; color: white; cursor: pointer; }
+    .card { background: white; padding: 15px; border-radius: 15px; margin: 10px 0; box-shadow: 0 5px 10px rgba(0,0,0,0.1); }
+    .hidden { display: none; }
+    .chat-box { height: 200px; overflow-y: auto; background: #f9fafb; padding: 10px; border-radius: 10px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🔄 SwapApp</h1>
+</header>
+
+<div class="container">
+
+  <!-- AUTH -->
+  <div id="auth">
+    <h2>Registro / Login</h2>
+    <input id="user" placeholder="Usuario">
+    <input id="pass" type="password" placeholder="Contraseña">
+    <button onclick="register()">Registrarse</button>
+    <button onclick="login()">Login</button>
+  </div>
+
+  <!-- APP -->
+  <div id="app" class="hidden">
+
+    <h2>Publicar producto</h2>
+    <input id="title" placeholder="Producto (ropa, juguete, tecnología...)">
+    <textarea id="desc" placeholder="Descripción"></textarea>
+    <input id="img" placeholder="URL imagen">
+    <button onclick="publish()">Publicar</button>
+
+    <h2>Productos</h2>
+    <div id="products"></div>
+
+    <div id="chatSection" class="hidden">
+      <h2>Chat</h2>
+      <div class="chat-box" id="chat"></div>
+      <input id="msg" placeholder="Mensaje">
+      <button onclick="sendMsg()">Enviar</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+let users = JSON.parse(localStorage.getItem('users')) || [];
+let products = JSON.parse(localStorage.getItem('products')) || [];
+let currentUser = null;
+let currentChat = null;
+
+function save() {
+  localStorage.setItem('users', JSON.stringify(users));
+  localStorage.setItem('products', JSON.stringify(products));
+}
+
+function register() {
+  const u = user.value;
+  const p = pass.value;
+  if (!u || !p) return alert('Completa todo');
+  users.push({ u, p });
+  save();
+  alert('Registrado');
+}
+
+function login() {
+  const u = user.value;
+  const p = pass.value;
+  const found = users.find(x => x.u === u && x.p === p);
+  if (!found) return alert('Error');
+  currentUser = u;
+  auth.classList.add('hidden');
+  app.classList.remove('hidden');
+  loadProducts();
+}
+
+function publish() {
+  const newProduct = {
+    id: Date.now(),
+    user: currentUser,
+    title: title.value,
+    desc: desc.value,
+    img: img.value,
+    messages: []
+  };
+  products.push(newProduct);
+  save();
+  loadProducts();
+}
+
+function loadProducts() {
+  productsDiv = document.getElementById('products');
+  productsDiv.innerHTML = '';
+
+  products.forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'card';
+    div.innerHTML = `
+      <h3>${p.title}</h3>
+      <p>${p.desc}</p>
+      ${p.img ? `<img src="${p.img}" width="100%">` : ''}
+      <p><b>Usuario:</b> ${p.user}</p>
+      <button onclick="openChat(${p.id})">Chat</button>
+    `;
+    productsDiv.appendChild(div);
+  });
+}
+
+function openChat(id) {
+  currentChat = products.find(p => p.id === id);
+  chatSection.classList.remove('hidden');
+  renderChat();
+}
+
+function renderChat() {
+  chat.innerHTML = '';
+  currentChat.messages.forEach(m => {
+    const div = document.createElement('div');
+    div.textContent = m;
+    chat.appendChild(div);
+  });
+}
+
+function sendMsg() {
+  const text = msg.value;
+  if (!text) return;
+  currentChat.messages.push(currentUser + ': ' + text);
+  save();
+  renderChat();
+  msg.value = '';
+}
+</script>
+
+</body>
+</html>
